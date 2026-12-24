@@ -9,19 +9,16 @@ function show(raw,caption){
  if(!groups.length)return statusText('Okunabilir profil metni bulunamadı.')
  out.hidden=false
  add(out,'b',caption+'  /  '+groups.length+' BÖLÜM')
- const title=groups[0].k==='Profil'?groups[0].lines[0]:'Profil özeti'
- add(out,'h2',title)
- let summary=[title]
- for(const {k,short,lines} of groups){
- const s=k==='Profil'?lines.slice(1,3).join(' · ').slice(0,450):k+' — '+short
- if(s){summary.push(s);add(out,'p',s)}
- }
+ const {name,text}=portrait(groups)
+ add(out,'h2',name)
+ add(out,'p',text).style.fontSize='1.15rem'
+ const summary=[name,text]
  const actions=add(out,'aside','')
  const copy=add(actions,'button','Özeti kopyala')
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(summary.join('\n'));copy.textContent='Kopyalandı ✓'}catch{copy.textContent='Kopyalama izni yok'}}
  add(actions,'button','Yazdır / PDF').onclick=()=>window.print()
  add(actions,'button','Temizle').onclick=()=>location.reload()
- add(out,'p','Kaynak metin')
+ add(out,'p','Kaynak ayrıntıları')
  for(const g of groups){let d=add(out,'details','');add(d,'summary',g.k);add(d,'pre',g.lines.join('\n'))}
  out.scrollIntoView({behavior:'smooth'})
 }

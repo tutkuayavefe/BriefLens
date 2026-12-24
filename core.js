@@ -22,3 +22,42 @@ function brief(raw){
  return {k,lines,short:body.length>176?body.slice(0,173).replace(/\s+\S*$/,'')+'…':body}
  })
 }
+
+function portrait(groups){
+ const rows=k=>groups.find(g=>g.k===k)?.lines||[]
+ const [header='',subtitle='']=rows('Profil')
+ const parts=header.split(/\s+[-–—|·]\s+/)
+ const name=parts.shift()||'Profil özeti'
+ const exp=rows('Deneyim')
+ const headline=parts[0]||exp[0]||subtitle
+ const roleText=headline.split(/\s+(?:at|bei|@)\s+|[|·]/i)[0].trim()
+ const roles=[
+ [/chairman and ceo/i,'yönetim kurulu başkanı ve CEO'],
+ [/chief executive officer|\bCEO\b/i,'CEO'],
+ [/co-founder|cofounder/i,'kurucu ortak'],[/\bfounder\b/i,'kurucu'],
+ [/product designer|produktdesigner/i,'ürün tasarımcısı'],
+ [/product manager|produktmanager/i,'ürün yöneticisi'],
+ [/project manager|projektleiter/i,'proje yöneticisi'],
+ [/qa automation|test automation|testautomatisierung/i,'test otomasyon mühendisi'],
+ [/qa engineer|quality assurance engineer|test engineer/i,'test mühendisi'],
+ [/software engineer|software developer|softwareentwickler/i,'yazılım mühendisi'],
+ [/data scientist/i,'veri bilimci'],[/data analyst/i,'veri analisti'],
+ [/engineering manager/i,'mühendislik yöneticisi'],[/recruiter/i,'işe alım uzmanı'],
+ [/marketing manager/i,'pazarlama yöneticisi'],[/sales manager/i,'satış yöneticisi'],
+ [/\bengineer\b/i,'mühendis'],[/\bdesigner\b/i,'tasarımcı'],
+ [/\bstudent\b/i,'öğrenci'],[/\bconsultant\b/i,'danışman']
+ ]
+ const tr=s=>roles.find(([re])=>re.test(s))?.[1]
+ const job=rows('Meslek')[0]||roleText
+ const role=(tr(job)||(job.length<70&&!/[.!?…]/.test(job)?job:''))
+ const org=headline.split(/\s+(?:at|bei|@)\s+/i)[1]?.split(/[|·]/)[0].trim()
+ const companies=rows('İşverenler').length?rows('İşverenler'):[org||exp[1]]
+ const list=a=>a.filter(x=>x&&x.length<65&&!/^(?:19|20)\d\d/.test(x)).slice(0,2).join(' ve ')
+ const work=list(companies),school=list(rows('Eğitim').slice(0,1))
+ const sentences=[]
+ if(role)sentences.push(name+', '+(tr(job)&&/senior/i.test(job)?'kıdemli ':'')+role+' olarak tanınıyor.')
+ if(work)sentences.push('Çalıştığı kurumlar arasında '+work+' yer alıyor.')
+ if(school)sentences.push('Eğitim geçmişinde '+school+' bulunuyor.')
+ if(!sentences.length&&rows('Yetenekler').length)sentences.push('Öne çıkan becerileri arasında '+list(rows('Yetenekler'))+' yer alıyor.')
+ return {name,text:sentences.join(' ')||'Kısa bir tanıtım için yeterli meslek veya eğitim bilgisi bulunamadı.'}
+}
