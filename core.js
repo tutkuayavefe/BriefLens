@@ -5,7 +5,7 @@ function profile(s){
  if(/^(?:[a-z]{2,3}\.)?linkedin\.com$/.test(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/in\/[^/]+\/?$/.test(u.pathname)&&/^[\p{L}\p{M}\d_-]+$/u.test(slug))return 'https://www.linkedin.com/in/'+encodeURIComponent(slug)+'/'
  }catch{}
 }
-const labels=['Profil','Deneyim|Experience|Berufserfahrung','Eğitim|Education|Ausbildung','Faaliyetler|Etkinlik|Aktivite|Activity|Activities|Aktivitäten|Son etkinlikler','Hakkında|About|Info','Yetenekler|Skills|Kenntnisse','Lisanslar ve sertifikalar|Licenses & certifications|Lizenzen und Zertifikate','Projeler|Projects|Projekte','Diller|Languages|Sprachen','Gönüllü çalışmalar|Volunteering|Ehrenamt','Tavsiyeler|Recommendations|Empfehlungen','Yayınlar|Publications|Publikationen','Kurslar|Courses|Kurse','Ödüller|Honors & awards|Auszeichnungen','İlgi alanları|Interests|Interessen','Öne çıkanlar|Featured|Im Fokus','Organizasyonlar|Organizations|Organisationen','Patentler|Patents|Patente']
+const labels=['Profil','Meslek','İşverenler','Deneyim|Experience|Berufserfahrung','Eğitim|Education|Ausbildung','Faaliyetler|Etkinlik|Aktivite|Activity|Activities|Aktivitäten|Son etkinlikler','Hakkında|About|Info','Yetenekler|Skills|Kenntnisse','Lisanslar ve sertifikalar|Licenses & certifications|Lizenzen und Zertifikate','Projeler|Projects|Projekte','Diller|Languages|Sprachen','Gönüllü çalışmalar|Volunteering|Ehrenamt','Tavsiyeler|Recommendations|Empfehlungen','Yayınlar|Publications|Publikationen','Kurslar|Courses|Kurse','Ödüller|Honors & awards|Auszeichnungen','İlgi alanları|Interests|Interessen','Öne çıkanlar|Featured|Im Fokus','Organizasyonlar|Organizations|Organisationen','Patentler|Patents|Patente']
 function brief(raw){
  let groups={},key='Profil'
  for(let line of raw.split(/\n/)){

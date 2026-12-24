@@ -13,7 +13,7 @@ function show(raw,caption){
  add(out,'h2',title)
  let summary=[title]
  for(const {k,short,lines} of groups){
- const s=k==='Profil'?lines.slice(1,2).join('').slice(0,200):k+' — '+short
+ const s=k==='Profil'?lines.slice(1,3).join(' · ').slice(0,450):k+' — '+short
  if(s){summary.push(s);add(out,'p',s)}
  }
  const actions=add(out,'aside','')
@@ -45,19 +45,58 @@ User Research
 Prototyping`,'KURGUSAL ÖRNEK')}
 $('parse').onclick=()=>{statusText('');show($('raw').value,'METİNDEN')}
 document.querySelector('nav a').onclick=()=>{$('setup').open=true}
-document.querySelector('form').onsubmit=e=>{
+async function json(url){
+ const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10500)})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+async function preview(url){
+ const {data}=await json('https://api.microlink.io/?url='+encodeURIComponent(url))
+ if(!data||profile(data.url||url)!==url)return
+ const name=(data.title||'').replace(/\s*[|–-]\s*LinkedIn.*$/i,'').trim()
+ if(!name||/linkedin|authwall|sign in|join now|login|access denied|security check|not found|captcha|log in|error|oturum aç/i.test(name))return
+ return [name,data.description?.slice(0,900)].filter(Boolean).join('\n')
+}
+async function wiki(params){
+ const data=await json('https://www.wikidata.org/w/api.php?'+new URLSearchParams({origin:'*',format:'json',...params}))
+ if(data.error)throw Error('wiki')
+ return data
+}
+async function record(url){
+ const slug=decodeURIComponent(url.split('/')[4])
+ const {query}=await wiki({action:'query',list:'search',srsearch:'haswbstatement:P6634='+slug,srlimit:2})
+ if(query.search.length!==1)return
+ const id=query.search[0].title
+ const get=async(ids,props)=>(await wiki({action:'wbgetentities',ids,props,languages:'tr|en|de'})).entities
+ const item=(await get(id,'claims|labels|descriptions'))[id]
+ const values=p=>(item.claims[p]||[]).filter(v=>v.rank!=='deprecated').map(v=>v.mainsnak.datavalue?.value)
+ if(!values('P6634').includes(slug)||!values('P31').some(v=>v?.id==='Q5'))return
+ const label=x=>x?.tr?.value||x?.en?.value||x?.de?.value
+ const fields={'P106':'Meslek','P108':'İşverenler','P69':'Eğitim','P166':'Ödüller','P1412':'Diller'}
+ const ids=p=>values(p).map(v=>v?.id).filter(Boolean).slice(0,5)
+ const all=Object.keys(fields).flatMap(ids)
+ const names=all.length?await get(all.join('|'),'labels'):{}
+ const lines=[label(item.labels),label(item.descriptions)]
+ for(const [p,title] of Object.entries(fields)){
+ const list=ids(p).map(i=>label(names[i]?.labels)).filter(Boolean)
+ if(list.length)lines.push(title,...list)
+ }
+ if(lines[0])return {text:lines.filter(Boolean).join('\n'),id}
+}
+document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();$('out').hidden=true
  const url=profile($('url').value.trim())
  if(!url)return statusText('Kişisel profil bağlantısı gir. Örneğin linkedin.com/in/deniz-kaya')
  $('url').value=url
- if(!document.body.dataset.lens){$('setup').open=true;return statusText('Eklenti bulunamadı. Kurulum adımlarını aşağıda görebilirsin.')}
- $('scan').disabled=true;statusText('Profil ve etkinlikler okunuyor…')
- document.dispatchEvent(new Event('lens-start'))
+ const controls=['scan','url','manual','parse','demo']
+ controls.forEach(k=>$(k).disabled=true)
+ statusText('Açık profil bilgileri aranıyor…')
+ try{
+ const [a,b]=await Promise.allSettled([preview(url),record(url)])
+ const meta=a.value,w=b.value
+ if(!meta&&!w)return statusText([a,b].some(x=>x.status==='rejected')?'En az bir kaynağa ulaşılamadı. Doğrulanabilir profil özeti alınamadı.':'Bu bağlantı için açık profil bilgisi bulunamadı.')
+ statusText('')
+ show([w?.text,meta&&(w?'About\n':'')+meta].filter(Boolean).join('\n'),[w&&'WIKIDATA',meta&&'MICROLINK'].filter(Boolean).join(' + '))
+ if(w){const link=add($('out'),'a','Wikidata kaydı ↗');link.href='https://www.wikidata.org/wiki/'+w.id}
+ }finally{controls.forEach(k=>$(k).disabled=false)}
 }
-document.addEventListener('lens-result',e=>{
- $('scan').disabled=false
- const {raw,error,activity}=JSON.parse(e.detail)
- if(error)return statusText(error)
- statusText(activity?'':'Etkinlik sayfası okunamadı. Yalnızca profil kullanıldı.')
- show(raw,activity?'PROFİL + ETKİNLİK':'YALNIZCA PROFİL')
-})

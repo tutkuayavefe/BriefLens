@@ -1,9 +1,7 @@
 # BriefLens
 
-[Open BriefLens](https://tutkuayavefe.github.io/BriefLens/) · Turkish interface, Turkish / English / German section detection.
+[Open BriefLens](https://tutkuayavefe.github.io/BriefLens/) and enter a LinkedIn member URL. No installation or LinkedIn session needed. The legacy ZIP is obsolete.
 
-Paste profile text or load the extension folder unpacked in Chrome developer mode, refresh the site and submit a LinkedIn member URL. The extension opens a background tab for the profile and recent activity. Visits may be visible. Use only with permission and in accordance with LinkedIn terms. This is an independent project.
+The browser sends the normalized URL to Microlink for public metadata and the slug to Wikidata for exact P6634 matches. No cookies are included. Results depend on public coverage and provider limits. This is not a full LinkedIn history or activity export. Pasted text is processed locally.
 
-Local extractive summaries select short excerpts from visible sections. No external model, database or API key. The extension passes the result to the hosted page in memory. Private, collapsed and unloaded data are excluded. Site markup changes, login requirements and lazy loading can affect results. Check the expandable sources before relying on excerpts.
-
-Run `node test.cjs` from the repository root. Serve the root as static files for manual mode. The extension bridge is scoped to the production Pages path.
+Run node test.cjs and serve this directory as a static site.
