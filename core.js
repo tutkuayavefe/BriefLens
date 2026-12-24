@@ -61,3 +61,19 @@ function portrait(groups){
  if(!sentences.length&&rows('Yetenekler').length)sentences.push('Öne çıkan becerileri arasında '+list(rows('Yetenekler'))+' yer alıyor.')
  return {name,text:sentences.join(' ')||'Kısa bir tanıtım için yeterli meslek veya eğitim bilgisi bulunamadı.'}
 }
+
+// Select a headline and a short biographical passage before translation.
+function excerpts(raw){
+ const [first='',...lines]=raw.split(/\n/).map(x=>x.trim()).filter(Boolean)
+ const [name,...parts]=first.split(/\s+[-–—|·]\s+/)
+ const sections=brief(raw)
+ const get=k=>sections.find(g=>g.k===k)?.lines||[]
+ const title=parts.join(' — ')||get('Deneyim')[0]||get('Profil')[1]||''
+ const clean=s=>s.replace(/https?:\/\/\S+|\S+@\S+\.\S+/g,'').trim()
+ const bio=[...get('Hakkında'),...lines.flatMap(x=>x.split(/\s+·\s+/))].map(clean)
+ .filter(x=>x.length>35&&!x.includes(' · ')&&!x.startsWith(name+' - ')&&x!==title&&!/^(experience|education|location|connections|deneyim|eğitim|standort)\s*:/i.test(x))
+ .sort((a,b)=>Number(/[.!?。]$/.test(b))-Number(/[.!?。]$/.test(a)))[0]||''
+ const shorten=(s,n)=>s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,'')+'…'
+ const sentence=bio.match(/^.*?[.!?。](?=\s|$)/u)?.[0]||bio
+ return {name,title:shorten(clean(title),120),bio:shorten(sentence,230)}
+}

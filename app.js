@@ -3,13 +3,13 @@ const statusText=s=>$('status').textContent=s
 function add(parent,tag,text){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
 }
-function show(raw,caption){
+function show(raw,caption,translated){
  const out=$('out'),groups=brief(raw)
  out.replaceChildren();out.hidden=true
  if(!groups.length)return statusText('Okunabilir profil metni bulunamadı.')
  out.hidden=false
  add(out,'b',caption+'  /  '+groups.length+' BÖLÜM')
- const {name,text}=portrait(groups)
+ const {name,text}=translated||portrait(groups)
  add(out,'h2',name)
  add(out,'p',text).style.fontSize='1.15rem'
  const summary=[name,text]
@@ -23,7 +23,7 @@ function show(raw,caption){
  out.scrollIntoView({behavior:'smooth'})
 }
 $('manual').onclick=()=>{$('edit').hidden=false;$('raw').focus()}
-$('demo').onclick=()=>{statusText('');show(`Deniz Kaya
+$('demo').onclick=()=>{statusText('');turkish(`Deniz Kaya
 Product Designer · Berlin
 About
 Küçük işletmeler için erişilebilir ödeme deneyimleri tasarlıyorum.
@@ -40,7 +40,7 @@ Skills
 Figma
 User Research
 Prototyping`,'KURGUSAL ÖRNEK')}
-$('parse').onclick=()=>{statusText('');show($('raw').value,'METİNDEN')}
+$('parse').onclick=()=>{statusText('');turkish($('raw').value,'METİNDEN')}
 document.querySelector('nav a').onclick=()=>{$('setup').open=true}
 async function json(url){
  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10500)})
@@ -93,7 +93,38 @@ document.querySelector('form').onsubmit=async e=>{
  const meta=a.value,w=b.value
  if(!meta&&!w)return statusText([a,b].some(x=>x.status==='rejected')?'En az bir kaynağa ulaşılamadı. Doğrulanabilir profil özeti alınamadı.':'Bu bağlantı için açık profil bilgisi bulunamadı.')
  statusText('')
- show([w?.text,meta&&(w?'About\n':'')+meta].filter(Boolean).join('\n'),[w&&'WIKIDATA',meta&&'MICROLINK'].filter(Boolean).join(' + '))
+ await turkish([w?.text,meta&&(w?'About\n':'')+meta].filter(Boolean).join('\n'),[w&&'WIKIDATA',meta&&'MICROLINK'].filter(Boolean).join(' + '),meta)
  if(w){const link=add($('out'),'a','Wikidata kaydı ↗');link.href='https://www.wikidata.org/wiki/'+w.id}
  }finally{controls.forEach(k=>$(k).disabled=false)}
+}
+
+async function translateExcerpt(value){
+ if(!value)return ''
+ const params=new URLSearchParams({client:'gtx',sl:'auto',tl:'tr',dt:'t',q:value})
+ const data=await json('https://translate.googleapis.com/translate_a/single?'+params)
+ const tr=data[0].map(row=>row[0]||'').join('').trim()
+ if(!tr)throw Error('translation')
+ return tr
+}
+let generation=0
+async function turkish(raw,caption,meta=raw){
+ const current=++generation
+ $('out').hidden=true
+ statusText('Profil dili algılanıyor ve kısa özet Türkçeye çevriliyor…')
+ const source=excerpts(meta||raw)
+ const groups=brief(raw),base=portrait(groups)
+ const [head,bio]=await Promise.allSettled([translateExcerpt(source.title),translateExcerpt(source.bio)])
+ if(current!==generation)return
+ const partial=head.status==='rejected'||bio.status==='rejected'
+ const sentences=[]
+ const title=head.value?.replace(/[.]+$/,'')
+ if(title)sentences.push('Profil başlığı “'+title+'”.')
+ if(bio.value&&(!title||!bio.value.toLowerCase().includes(title.toLowerCase())))sentences.push('Profil açıklamasından “'+bio.value+'”')
+ for(const sentence of base.text.split(/(?<=\.)\s+/)){
+ if(sentences.length>=3)break
+ if(/^(Çalıştığı kurumlar|Eğitim geçmişinde|Öne çıkan)/.test(sentence))sentences.push(sentence)
+ }
+ if(!sentences.length&&partial)return statusText('Çeviri hizmetine ulaşılamadı. Lütfen tekrar dene.')
+ statusText(partial?'Bazı bölümler çevrilemedi. Özet kısmi.':'')
+ show(raw,caption,{name:base.name,text:sentences.join(' ')||base.text})
 }

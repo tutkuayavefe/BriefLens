@@ -10,3 +10,8 @@ for(const [input,expected] of [['Ada Kaya - QA Automation Engineer at TestLab','
  assert.ok(output.text.includes(expected),output.text)
  console.log(output)
 }
+const excerpts=Function(require('node:fs').readFileSync('core.js','utf8')+';return excerpts')()
+for(const title of ['Responsable de proyectos','Leiterin der Entwicklung','プロジェクトマネージャー']){
+ assert.equal(excerpts('Alex Kim - '+title).title,title)
+}
+assert.equal(excerpts('Ada\nAnalyst\nAbout\nI build data products for retail companies. More here.').bio,'I build data products for retail companies.')
